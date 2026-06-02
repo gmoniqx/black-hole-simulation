@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Black Hole Growth Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bh-root">
+    <div class="header">
+      <h1>Black hole growth simulator</h1>
+      <span class="badge">Euler + Gaussian noise</span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('single', this)">Single run</button>
+      <button class="tab" onclick="switchTab('monte', this)">Monte Carlo</button>
+      <button class="tab" onclick="switchTab('anim', this)">Animated</button>
+    </div>
+
+    <!-- SINGLE RUN -->
+    <div id="tab-single" class="section active">
+      <div class="controls-grid">
+        <div class="ctrl">
+          <label>Initial mass (M☉) <span id="v-mass">5</span></label>
+          <input type="range" min="1" max="50" step="1" value="5" id="r-mass"
+            oninput="syncVal('r-mass','v-mass'); runSim()" />
+        </div>
+        <div class="ctrl">
+          <label>Accretion rate (M☉/step) <span id="v-rate">0.08</span></label>
+          <input type="range" min="0.01" max="0.30" step="0.01" value="0.08" id="r-rate"
+            oninput="syncValF('r-rate','v-rate'); runSim()" />
+        </div>
+        <div class="ctrl">
+          <label>Noise σ (Gaussian spread) <span id="v-noise">0.03</span></label>
+          <input type="range" min="0.00" max="0.15" step="0.01" value="0.03" id="r-noise"
+            oninput="syncValF('r-noise','v-noise'); runSim()" />
+        </div>
+        <div class="ctrl">
+          <label>Steps <span id="v-steps">120</span></label>
+          <input type="range" min="20" max="300" step="10" value="120" id="r-steps"
+            oninput="syncVal('r-steps','v-steps'); runSim()" />
+        </div>
+      </div>
+
+      <div class="metrics" id="metrics-row"></div>
+
+      <div class="chart-row">
+        <div class="chart-box">
+          <div class="chart-title">Mass over time (M☉)</div>
+          <div class="chart-wrap">
+            <canvas id="chart-mass" role="img" aria-label="Mass vs time steps"></canvas>
+          </div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title">Schwarzschild radius (km)</div>
+          <div class="chart-wrap">
+            <canvas id="chart-radius" role="img" aria-label="Radius vs time steps"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-wide">
+        <div class="chart-title">Stochastic accretion rate per step (M☉)</div>
+        <div class="chart-wrap-tall">
+          <canvas id="chart-rate" role="img" aria-label="Accretion rate per step"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- MONTE CARLO -->
+    <div id="tab-monte" class="section">
+      <div class="controls-grid">
+        <div class="ctrl">
+          <label>Initial mass (M☉) <span id="mv-mass">5</span></label>
+          <input type="range" min="1" max="50" step="1" value="5" id="mr-mass"
+            oninput="syncVal('mr-mass','mv-mass'); runMC()" />
+        </div>
+        <div class="ctrl">
+          <label>Accretion rate <span id="mv-rate">0.08</span></label>
+          <input type="range" min="0.01" max="0.30" step="0.01" value="0.08" id="mr-rate"
+            oninput="syncValF('mr-rate','mv-rate'); runMC()" />
+        </div>
+        <div class="ctrl">
+          <label>Noise σ <span id="mv-noise">0.03</span></label>
+          <input type="range" min="0.00" max="0.15" step="0.01" value="0.03" id="mr-noise"
+            oninput="syncValF('mr-noise','mv-noise'); runMC()" />
+        </div>
+        <div class="ctrl">
+          <label>Trials <span id="mv-trials">25</span></label>
+          <input type="range" min="5" max="100" step="5" value="25" id="mr-trials"
+            oninput="syncVal('mr-trials','mv-trials'); runMC()" />
+        </div>
+      </div>
+
+      <div class="metrics mc-metrics" id="mc-metrics-row"></div>
+
+      <div class="chart-wide">
+        <div class="legend" id="mc-legend"></div>
+        <div class="chart-wrap-tall">
+          <canvas id="chart-mc" role="img" aria-label="Monte Carlo radius trials"></canvas>
+        </div>
+      </div>
+
+      <div style="margin-top: 1.5rem;">
+        <div class="chart-title" style="margin-bottom: 8px;">Final radius distribution across trials</div>
+        <div style="position: relative; height: 180px;">
+          <canvas id="chart-hist" role="img" aria-label="Histogram of final radii"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANIMATED -->
+    <div id="tab-anim" class="section">
+      <div class="controls-grid">
+        <div class="ctrl">
+          <label>Initial mass (M☉) <span id="av-mass">10</span></label>
+          <input type="range" min="1" max="50" step="1" value="10" id="ar-mass"
+            oninput="syncVal('ar-mass','av-mass')" />
+        </div>
+        <div class="ctrl">
+          <label>Accretion rate <span id="av-rate">0.08</span></label>
+          <input type="range" min="0.01" max="0.30" step="0.01" value="0.08" id="ar-rate"
+            oninput="syncValF('ar-rate','av-rate')" />
+        </div>
+        <div class="ctrl">
+          <label>Noise σ <span id="av-noise">0.03</span></label>
+          <input type="range" min="0.00" max="0.15" step="0.01" value="0.03" id="ar-noise"
+            oninput="syncValF('ar-noise','av-noise')" />
+        </div>
+        <div class="ctrl">
+          <label>Speed (fps) <span id="av-fps">12</span></label>
+          <input type="range" min="2" max="30" step="1" value="12" id="ar-fps"
+            oninput="syncVal('ar-fps','av-fps')" />
+        </div>
+      </div>
+
+      <div class="anim-btns">
+        <button class="run-btn" onclick="startAnim()">▶ Start</button>
+        <button class="run-btn" onclick="pauseAnim()">⏸ Pause</button>
+        <button class="run-btn" onclick="resetAnim()">↺ Reset</button>
+      </div>
+
+      <div class="metrics" id="anim-metrics"></div>
+
+      <div class="chart-wide" style="margin-top: 1rem;">
+        <div class="chart-title">Live: Schwarzschild radius growth</div>
+        <div class="chart-wrap-tall">
+          <canvas id="chart-anim" role="img" aria-label="Animated radius growth"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script src="simulation.js"></script>
+</body>
+</html>
